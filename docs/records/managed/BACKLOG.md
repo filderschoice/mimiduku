@@ -210,6 +210,10 @@
     2026-11-29 に 0.2.0（versionCode 5）を release ビルドした（ユーザーが scripts/release-build.bat を実行。BUILD SUCCESSFUL）。GitHub 版は
     v0.2.0（プレリリース。タグは 47b8754、署名の SHA-256 は v0.1.0 と同じ）を公開した。Play 版の AAB（versionCode 5）は、ユーザーの申告で審査中
     （Console の画面は未確認。アップロードしたトラックと審査の結果は未確認）。Release の本文は v0.2.0 では「審査中で未公開」と書いていない。
+    2026-11-29 にユーザーが、0.2.0（versionCode 5）がクローズドテストのリリースとして公開されたと申告した（Console の画面は未確認）。
+    docs/RELEASE_NOTES.md の 0.2.0 を「公開しました」へ直した。GitHub Releases の v0.1.0 の本文に「Google Play 版は現在、審査中で未公開です」
+    が残っている（自律ループでは gh の書き込みをしないため未更新。ユーザーの指示のもとで gh release edit が要る）。
+    製品版への申請の条件（12 人以上のオプイン・14 日間以上）の進み具合は未確認。
   優先度: P3
   状態: 進行中
   担当: ユーザー
