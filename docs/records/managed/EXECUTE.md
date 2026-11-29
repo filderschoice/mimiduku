@@ -5,6 +5,28 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
+- date: 2026-11-29 15:00
+  summary: シールドの状態を、広告画面でない状態が3秒以上続いたときだけ戻す（BL-103）
+  details:
+    変更内容: >-
+      差分レビューの指摘（中）への対応。ShieldTimer が広告画面でない判定を1回受けただけで状態を戻していたため、判定が一瞬外れると
+      「さわれるようにする」やカウントダウン終了で外した直後に同じ広告で張り直されうる状態だった。広告画面でない状態の開始時刻を覚え、
+      GRACE_MILLIS（3秒。コンストラクタで変更可）以上続いたときだけ since・sawCountdown・released を戻す形にした。
+      ShieldTimerTest を更新（猶予を考慮した時刻へ）し、猶予未満の途切れで張り直さない2件、猶予以上で新しい広告になる1件、
+      途切れの起点が最初の時刻であることの1件を追加した。DESIGN.md の FR-16、TESTING.md の P7c、CHANGELOG.md を合わせた。実機は未確認。
+    変更ファイル:
+      - mobile/src/main/kotlin/com/mimiduku/mobile/overlay/ShieldTimer.kt
+      - mobile/src/test/kotlin/com/mimiduku/mobile/overlay/ShieldTimerTest.kt
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/EXECUTE.md
+      - docs/TESTING.md
+      - CHANGELOG.md
+    検証コマンド: >-
+      最後の段階の全ゲート（CLAUDE.md の表）
+    検証結果: >-
+      成功 - 結果は報告のとおり。実機での確認は未実施（BL-103）
+    関連ID:
+      - BL-103
 - date: 2026-11-29 14:00
   summary: 一時停止・同意の取り消し中に広告のシールドが残る問題と、オーバーレイ追加・終了処理の例外対策（BL-104）
   details:

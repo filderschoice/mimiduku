@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShieldTimerTest {
-    private val timer = ShieldTimer(maxMillis = 60_000)
+    private val timer = ShieldTimer(maxMillis = 60_000, graceMillis = 3_000)
     private val childFullScreen = AdScreenState(countdownSeconds = 5, mode = UsageMode.CHILD, fullScreen = true)
 
     @Test
@@ -38,7 +38,7 @@ class ShieldTimerTest {
 
         timer.shouldShield(null, 71_000)
 
-        assertTrue(timer.shouldShield(childFullScreen, 72_000))
+        assertTrue(timer.shouldShield(childFullScreen, 74_000))
     }
 
     @Test
@@ -67,6 +67,51 @@ class ShieldTimerTest {
 
         assertFalse(timer.shouldShield(childFullScreen, 1_000))
         timer.shouldShield(null, 2_000)
-        assertTrue(timer.shouldShield(childFullScreen, 3_000))
+        assertFalse(timer.shouldShield(childFullScreen, 4_999))
+    }
+
+    @Test
+    fun `a gap shorter than the grace does not raise the shield again after release`() {
+        timer.shouldShield(childFullScreen, 0)
+        timer.release()
+
+        timer.shouldShield(null, 1_000)
+        timer.shouldShield(null, 3_999)
+
+        assertFalse(timer.shouldShield(childFullScreen, 3_999))
+    }
+
+    @Test
+    fun `a gap shorter than the grace does not raise the shield again after the countdown ended`() {
+        timer.shouldShield(childFullScreen, 0)
+        timer.shouldShield(childFullScreen.copy(countdownSeconds = null), 5_000)
+
+        timer.shouldShield(null, 6_000)
+
+        assertFalse(timer.shouldShield(childFullScreen.copy(countdownSeconds = null), 8_000))
+    }
+
+    @Test
+    fun `a gap of the grace or longer ends the ad and resets the countdown memory`() {
+        timer.shouldShield(childFullScreen, 0)
+        timer.shouldShield(childFullScreen.copy(countdownSeconds = null), 5_000)
+        timer.shouldShield(null, 6_000)
+
+        val noCountdown = childFullScreen.copy(countdownSeconds = null)
+        assertTrue(timer.shouldShield(noCountdown, 9_000))
+        // 新しい広告として数え直すので、秒数が読めていなかった広告はカウントダウン終了では外れない。
+        assertTrue(timer.shouldShield(noCountdown, 20_000))
+    }
+
+    @Test
+    fun `the gap is measured from its first moment even with repeated nulls`() {
+        timer.shouldShield(childFullScreen, 0)
+        timer.release()
+
+        timer.shouldShield(null, 1_000)
+        timer.shouldShield(null, 2_000)
+        timer.shouldShield(null, 4_000)
+
+        assertTrue(timer.shouldShield(childFullScreen, 4_500))
     }
 }
