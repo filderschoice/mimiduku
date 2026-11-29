@@ -5,6 +5,29 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
+- date: 2026-11-29 12:00
+  summary: こどもモードの全画面広告で、カウントダウンの終了時にタップシールドを外す（BL-103）
+  details:
+    変更内容: >-
+      「さわらないでね」の案内パネルが出ているあいだ操作できなくなる報告を受け調査した。実機は未接続で再現できていないが、
+      全画面のシールドが広告の閉じるボタンも含めて最大60秒タップを吸収することが有力な原因と判断した。
+      ShieldTimer を、残り秒数が読めていた広告でその表示が消えたとき（カウントダウン終了）にシールドを外し、
+      その広告画面が終わるまで張り直さないようにした。秒数が読めない広告は従来どおり60秒まで。
+      ShieldTimerTest へ2件追加し、DESIGN.md の FR-16 と TESTING.md（P7b）を合わせた。実機確認は BL-103 へ起票した。
+    変更ファイル:
+      - mobile/src/main/kotlin/com/mimiduku/mobile/overlay/ShieldTimer.kt
+      - mobile/src/test/kotlin/com/mimiduku/mobile/overlay/ShieldTimerTest.kt
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+      - docs/TESTING.md
+      - CHANGELOG.md
+    検証コマンド: >-
+      ./gradlew --continue ktlintCheck detekt testGithubDebugUnitTest --console=plain（軽い検証）
+    検証結果: >-
+      成功 - 軽い検証は成功（detekt の ReturnCount の指摘を直して再実行）。実機での確認は未実施（BL-103）
+    関連ID:
+      - BL-103
 - date: 2026-11-23 23:00
   summary: アプリ内広告の部分シールドを見送ると決め、ShieldTimer のコメントを直す（BL-025）
   details:

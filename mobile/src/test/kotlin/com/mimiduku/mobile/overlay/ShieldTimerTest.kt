@@ -40,4 +40,22 @@ class ShieldTimerTest {
 
         assertTrue(timer.shouldShield(childFullScreen, 72_000))
     }
+
+    @Test
+    fun `the shield is released when the countdown ends and not raised again for the same ad`() {
+        assertTrue(timer.shouldShield(childFullScreen, 0))
+        assertTrue(timer.shouldShield(childFullScreen.copy(countdownSeconds = 1), 4_000))
+
+        assertFalse(timer.shouldShield(childFullScreen.copy(countdownSeconds = null), 5_000))
+        assertFalse(timer.shouldShield(childFullScreen, 6_000))
+    }
+
+    @Test
+    fun `an ad that never showed a countdown stays shielded until the limit`() {
+        val noCountdown = childFullScreen.copy(countdownSeconds = null)
+
+        assertTrue(timer.shouldShield(noCountdown, 0))
+        assertTrue(timer.shouldShield(noCountdown, 30_000))
+        assertFalse(timer.shouldShield(noCountdown, 60_000))
+    }
 }
