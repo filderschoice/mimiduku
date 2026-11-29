@@ -93,9 +93,12 @@ class ProtectionEngine(
     private val features: FeatureSet = FeatureSet.GITHUB,
     private val exclusions: ExclusionStore? = null,
 ) {
-    /** 前面が広告画面なら、その状態。広告画面でなければ null。サービスは処理のたびにこれを見て表示を合わせる。 */
+    /**
+     * 前面が広告画面なら、その状態。広告画面でなければ null。サービスは処理のたびにこれを見て表示を合わせる。
+     * 保護が止まったとき（一時停止・同意の取り消し）は、サービスが null に戻し、再開後の最初の照合で判定し直す。
+     */
     var adScreen: AdScreenState? = null
-        private set
+        internal set
     private var foregroundClassName: String? = null
 
     /** 文字の変化で照合が間引かれ、まだ照合していない画面があるか。変化が止まったあとの [settle] の要否に使う。 */

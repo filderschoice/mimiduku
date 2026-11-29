@@ -54,8 +54,8 @@ class OverlayController(
         dismiss()
         val view = LayoutInflater.from(context).inflate(R.layout.overlay_banner, null)
         val arg = spec.formatArgRes?.let(context::getString)
-        view.findViewById<TextView>(R.id.banner_title).text = format(spec.titleRes, arg)
-        view.findViewById<TextView>(R.id.banner_message).text = format(spec.messageRes, arg)
+        view.findViewById<TextView>(R.id.banner_title).text = context.format(spec.titleRes, arg)
+        view.findViewById<TextView>(R.id.banner_message).text = context.format(spec.messageRes, arg)
         view.findViewById<Button>(R.id.banner_primary).apply {
             setText(spec.primaryLabelRes)
             setOnClickListener {
@@ -79,7 +79,8 @@ class OverlayController(
                 }
             }
         }
-        windowManager.addView(view, OverlayLayout.edge(Gravity.TOP))
+        // 追加に失敗したら（権限の取り消しなど）、状態を残さずバナーを諦める。
+        if (!windowManager.tryAddView(view, OverlayLayout.edge(Gravity.TOP))) return
         current = view
         handler.postDelayed(dismissRunnable, spec.autoDismissMillis)
     }
@@ -95,24 +96,30 @@ class OverlayController(
             removeAdPanel()
             return
         }
-        val view =
-            adPanel ?: LayoutInflater.from(context).inflate(R.layout.overlay_ad_panel, null).also { panel ->
-                panel.findViewById<Button>(R.id.ad_panel_back).setOnClickListener { onAdClose() }
-                panel.findViewById<Button>(R.id.ad_panel_release).apply {
-                    setText(spec.releaseLabelRes)
-                    visibility = if (releaseOffered) View.VISIBLE else View.GONE
-                    setOnClickListener {
-                        onShieldRelease()
-                        setShield(false)
-                    }
-                }
-                windowManager.addView(panel, OverlayLayout.edge(Gravity.BOTTOM))
-                adPanel = panel
+        val view = adPanel ?: createAdPanel(spec)
+        if (view == null) {
+            // 追加に失敗した。状態を残すと次の同じ内容で何もしなくなるため、元へ戻して次の機会に出し直せる。
+            adPanelSpec = null
+        } else {
+            view.findViewById<TextView>(R.id.ad_panel_message).text =
+                spec.countdownSeconds?.let { context.getString(spec.countdownMessageRes, it) }
+                    ?: context.getString(spec.messageRes)
+            view.findViewById<Button>(R.id.ad_panel_back).setText(spec.backLabelRes)
+        }
+    }
+
+    private fun createAdPanel(spec: AdPanelSpec): View? {
+        val panel = LayoutInflater.from(context).inflate(R.layout.overlay_ad_panel, null)
+        panel.findViewById<Button>(R.id.ad_panel_back).setOnClickListener { onAdClose() }
+        panel.findViewById<Button>(R.id.ad_panel_release).apply {
+            setText(spec.releaseLabelRes)
+            visibility = if (releaseOffered) View.VISIBLE else View.GONE
+            setOnClickListener {
+                onShieldRelease()
+                setShield(false)
             }
-        view.findViewById<TextView>(R.id.ad_panel_message).text =
-            spec.countdownSeconds?.let { context.getString(spec.countdownMessageRes, it) }
-                ?: context.getString(spec.messageRes)
-        view.findViewById<Button>(R.id.ad_panel_back).setText(spec.backLabelRes)
+        }
+        return panel.takeIf { windowManager.tryAddView(it, OverlayLayout.edge(Gravity.BOTTOM)) }?.also { adPanel = it }
     }
 
     /**
@@ -138,14 +145,23 @@ class OverlayController(
                 setOnTouchListener { touched, _ -> touched.performClick() }
                 setOnClickListener { }
             }
-        windowManager.addView(view, OverlayLayout.shield())
-        shield = view
-        handler.postDelayed(shieldTimeoutRunnable, ShieldTimer.MAX_SHIELD_MILLIS)
-        handler.postDelayed(offerReleaseRunnable, RELEASE_OFFER_MILLIS)
-        // 案内パネルをシールドより上に置くため、出ていれば付け直す。
-        adPanel?.let { panel ->
-            runCatching { windowManager.removeView(panel) }
-            windowManager.addView(panel, OverlayLayout.edge(Gravity.BOTTOM))
+        // シールドの追加に失敗したら、張ったことにせずタイマーも張らない（「もどる」の無いシールドを残さない）。
+        if (windowManager.tryAddView(view, OverlayLayout.shield())) {
+            shield = view
+            handler.postDelayed(shieldTimeoutRunnable, ShieldTimer.MAX_SHIELD_MILLIS)
+            handler.postDelayed(offerReleaseRunnable, RELEASE_OFFER_MILLIS)
+            raiseAdPanel()
+        }
+    }
+
+    /** 案内パネルをシールドより上に置くため、出ていれば付け直す。失敗したら、「もどる」の無いシールドも外す。 */
+    private fun raiseAdPanel() {
+        val panel = adPanel ?: return
+        runCatching { windowManager.removeView(panel) }
+        if (!windowManager.tryAddView(panel, OverlayLayout.edge(Gravity.BOTTOM))) {
+            adPanel = null
+            adPanelSpec = null
+            setShield(false)
         }
     }
 
@@ -184,11 +200,6 @@ class OverlayController(
         }
     }
 
-    private fun format(
-        res: Int,
-        arg: String?,
-    ): String = if (arg == null) context.getString(res) else context.getString(res, arg)
-
     private companion object {
         /** 広告が透けて見える程度の半透明の黒。 */
         const val SHIELD_COLOR = 0x66000000
@@ -197,3 +208,14 @@ class OverlayController(
         const val RELEASE_OFFER_MILLIS = 5_000L
     }
 }
+
+/** ウィンドウの追加は、権限の取り消しなどで例外になりうる。失敗しても呼び出し元の処理を止めず、結果だけ返す。 */
+private fun WindowManager.tryAddView(
+    view: View,
+    params: WindowManager.LayoutParams,
+): Boolean = runCatching { addView(view, params) }.isSuccess
+
+private fun Context.format(
+    res: Int,
+    arg: String?,
+): String = if (arg == null) getString(res) else getString(res, arg)

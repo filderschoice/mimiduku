@@ -52,7 +52,7 @@ internal class BadgeOverlay(
             return
         }
         if (!dragging) placement = newPlacement
-        val image = view ?: create()
+        val image = view ?: create() ?: return
         image.setImageResource(expression.drawableRes)
         applyPlacement()
     }
@@ -67,14 +67,15 @@ internal class BadgeOverlay(
         params = null
     }
 
-    private fun create(): ImageView {
+    private fun create(): ImageView? {
         val image =
             ImageView(context).apply {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 setOnTouchListener(DragListener())
             }
         val layoutParams = OverlayLayout.badge(size)
-        windowManager.addView(image, layoutParams)
+        // 追加に失敗したら（権限の取り消しなど）バッジを諦める。次の更新で作り直す。
+        if (runCatching { windowManager.addView(image, layoutParams) }.isFailure) return null
         view = image
         params = layoutParams
         return image
@@ -121,7 +122,7 @@ internal class BadgeOverlay(
         val onRightHalf = badgeParams.x + size / 2 > metrics.widthPixels / 2
         closeParams.x = if (onRightHalf) badgeParams.x - closeSize else badgeParams.x + size
         closeParams.y = badgeParams.y + (size - closeSize) / 2
-        windowManager.addView(button, closeParams)
+        if (runCatching { windowManager.addView(button, closeParams) }.isFailure) return
         closeView = button
         handler.postDelayed(hideCloseRunnable, CLOSE_TIMEOUT_MILLIS)
     }

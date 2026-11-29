@@ -311,6 +311,19 @@ class ProtectionEngineTest {
         assertNull(engine.adScreen)
     }
 
+    @Test
+    fun `resetting the ad screen drops the state and the next scan judges it again`() {
+        screen = listOf("あと5秒でスキップ")
+        handle(EngineEvent.WindowChanged(GAME, 0, AD_ACTIVITY))
+        assertTrue(engine.adScreen != null)
+
+        engine.adScreen = null
+        assertNull(engine.adScreen)
+
+        handle(EngineEvent.WindowChanged(GAME, 1_000, AD_ACTIVITY))
+        assertEquals(5, engine.adScreen?.countdownSeconds)
+    }
+
     private companion object {
         const val OWN = "com.mimiduku.mobile"
         const val GAME = "com.example.game"

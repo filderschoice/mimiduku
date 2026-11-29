@@ -5,6 +5,36 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
+- date: 2026-11-29 14:00
+  summary: 一時停止・同意の取り消し中に広告のシールドが残る問題と、オーバーレイ追加・終了処理の例外対策（BL-104）
+  details:
+    変更内容: >-
+      他の画面でユーザー補助の操作不能になる経路がないかの読み取りレビューの指摘のうち、仕様判断が要らないものを直した。
+      1）一時停止（PIN）・同意の取り消し中は process() が呼ばれず、出ていた案内パネルとタップシールドが残ったため、停止中のイベントで
+      シールドと案内パネルを外し、engine.adScreen と ShieldTimer も初期状態へ戻す（再開後に判定し直す）。
+      2）OverlayController と BadgeOverlay の windowManager.addView を runCatching で守り、失敗したら状態を元へ戻す
+      （シールドの追加失敗は張らずタイマーも張らない。案内パネルの付け直しに失敗したら adPanel と adPanelSpec を null にし、
+      「もどる」の無いシールドも外す。これは依頼に無い追加で、シールドだけが残る状態を避けるため）。
+      3）onDestroy の後始末（判定待ちの終了・受信の解除・通知・オーバーレイ解除・ログのスレッド停止）を個別に runCatching で守った。
+      ProtectionEngine.adScreen の setter を internal にし、単体テストを1件足した。DESIGN.md の FR-16 と TESTING.md の P7d を合わせた。
+      仕様判断が要るレビュー指摘は BL-105〜BL-110 に起票し、BL-103 へ実機での確認項目を追記した。実機は未確認。
+    変更ファイル:
+      - mobile/src/main/kotlin/com/mimiduku/mobile/overlay/OverlayController.kt
+      - mobile/src/main/kotlin/com/mimiduku/mobile/overlay/BadgeOverlay.kt
+      - mobile/src/main/kotlin/com/mimiduku/mobile/service/MimidukuAccessibilityService.kt
+      - mobile/src/main/kotlin/com/mimiduku/mobile/service/ProtectionEngine.kt
+      - mobile/src/test/kotlin/com/mimiduku/mobile/service/ProtectionEngineTest.kt
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+      - docs/TESTING.md
+      - CHANGELOG.md
+    検証コマンド: >-
+      最後の段階の全ゲート（CLAUDE.md の表）
+    検証結果: >-
+      成功 - 結果は報告のとおり。実機での確認は未実施（BL-103）
+    関連ID:
+      - BL-104
 - date: 2026-11-29 13:00
   summary: 広告のタップシールドを、5秒後に出るボタンで利用者が外せるようにする（BL-103）
   details:
