@@ -27,10 +27,16 @@
 | `ScarewarePageTest` | 実機確認用のテストページ（`tools/verification/scareware-page/`）の本文が警告の対象になること（スクロールで出る版は読み込み直後には対象にならないこと、リンク先のページは対象にならないこと） |
 | `AdScreenDetectorTest` | 広告 SDK の Activity 名と文言の重みによる広告画面の判定 |
 | `CountdownParserTest` | 残り秒数の読み取り、案内パネルの文言 |
-| `ShieldTimerTest` | タップシールドを張る条件と60秒の上限 |
+| `ShieldTimerTest` | タップシールドを張る条件、60秒の上限、カウントダウン終了・利用者の解除での解除、広告の途切れが猶予（3秒）未満なら張り直さないこと |
 | `CloseButtonFinderTest` | 代理タップする閉じるボタンの選び方 |
 | `BadgeExpressionTest` | バッジの表情と表示設定 |
 | `BadgePlacementTest` | バッジの吸着・最小化の判定、縦向き・横向きでの座標、保存と壊れた値 |
+| `ConsentStoreTest` | 同意の保存と、開示の版が変わったときの再同意、読めない保存値は同意としないこと |
+| `DomainNormalizerTest` | サイトの除外で使うドメインの取り出し（スキーム・ポート・`www.`・偽装した接頭辞の扱い） |
+| `ExclusionPolicyTest` | 登録済みのアプリ・サイトで確認を省く条件（インストーラーは省かない、読めないドメインは省かない） |
+| `ExclusionStoreTest` | 除外の登録・解除・件数の上限、ドメインを平文で保存しないこと |
+| `UrlBarIdsTest` | 対応ブラウザのアドレスバーのビュー ID の一致 |
+| `OwnTextScarewareTest` | 本アプリ自身の文言（アクセシビリティの説明文）がスケアウェア警告に当たらないこと |
 | `FeatureSetTest` | 版ごとの機能の組、Play 版での介入（タップのあった遷移を対象にしない、こどもモードでも確認を出す）と文言 |
 
 ## 2. 実機での確認（人手検証。BL-009 は完了）
