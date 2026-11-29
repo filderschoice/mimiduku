@@ -35,6 +35,8 @@ description: みみづく（本アプリ）を実機で確認するときの、�
 | （完了済みの BL-056） | 2.9（X1〜X15） | GitHub 版（X4 はこどもモード）。BL-009 と同日に削除済み。再確認で使う |
 | （完了済みの BL-023） | 2.4（P 系）・2.5（G 系） | P 系は GitHub 版、G 系は Play 版。不具合の修正後の再確認で使う |
 
+| BL-103（進行中） | 2.4 の P6〜P8・P7b〜P7d | GitHub 版 debug と架空の広告（4章）。2026-11-29 に P6・P7b・P7c・P8 は確認済み。残りは P7・実広告・3ボタンナビ |
+
 BL-031・BL-057 は TESTING.md の節を持たない人手検証（調査・申請・公開の確認）で、本スキルの対象外です。
 
 ## 3. 入れる版
@@ -51,6 +53,10 @@ BL-031・BL-057 は TESTING.md の節を持たない人手検証（調査・申�
 - スケアウェア文言（T9〜T11）: `tools/verification/scareware-page/` を TESTING.md 2.2 手順3のとおり配信する。読み込み直後の版
   （`index.html`）、スクロールで出る版（`scroll.html`）、T11 のリンク先（`safe.html`）がある。ページの文言は架空で、照合語は
   `rules.json` から取っている。文言を変えたら単体テスト `ScarewarePageTest` を通してから端末で使う。
+- 広告画面（P6〜P8・P7b〜P7d）: 広告 SDK のテスト広告アプリは無いため、`tools/verification/fake-ad-app/`（広告 SDK を含まない架空の全画面広告。
+  クラス名が広告 SDK の接頭辞で、みみづくは広告画面と判定する）を使う。ビルド・起動の引数・片付けは同フォルダの README.md。
+  実際の広告 SDK のノード構造や挙動は再現しないため、実広告での確認（BL-025 など）の代わりにはならない。
+  確認の後は `adb uninstall com.mimiduku.verification.fakead` で消す。
 - 外部遷移（T1 系）: TESTING.md の `adb shell am start` のコマンドを使う。Chrome が起動済みだと検知されないことがある
   （BL-056 の確認で分かった既知の挙動）ため、T1 系は `adb shell am force-stop com.android.chrome` などで Chrome を止めてから行う
   （2026-11-08 の記録では `am kill` を使用）。
@@ -67,13 +73,32 @@ BL-031・BL-057 は TESTING.md の節を持たない人手検証（調査・申�
   `kind`（EXTERNAL_TRANSITION・SCAREWARE）と `action`（BACK_AND_WARN・WARN_ONLY・ASK_USER・SKIPPED_EXCLUDED）を期待値と照らす。
   サービスの終了時に残した行（TESTING.md の X16）は `action` が ASK_USER のままで `"recordedAtServiceEnd":true` が付く（通常の行には付かない）。
   画面の文字や URL が含まれていないこと（TESTING.md 2.8）もこの出力で確かめる。
+- 広告画面のシールド・案内パネルは、**画面を縮小・切り出したスクリーンショット**で確かめる。`uiautomator dump` は前面アプリのノードだけで、
+  みみづくのオーバーレイ（案内パネル・シールド）は出ない。トーストも dump に出ないため、シールドがタップを吸収したかは、
+  架空の広告の本体をタップして0.5秒後のスクリーンショット（下部を切り出し）にトーストが写るかで判定する（シールド中は出ず、外れた後は出る）。
+  切り出しと縮小は Python の Pillow（`python -I`）で行い、1枚を 448px 幅程度にする。複数の画像は1枚へ並べて読む。
+- 一時停止の PIN など人の操作が要る項目は、広告を前面に出す・離すだけを私が行い、PIN の入力と判断はユーザーに頼む。一時停止の操作はみみづくの画面で行うため
+  広告が背面になり、「広告が前面にある間に一時停止して消える」経路は手順では確かめられない（一時停止中に広告を出す・再開後に出し直す、で代替）。
+- 閉じた広告を3秒未満で出し直すと、シールドは張り直されない（ShieldTimer の猶予）。出し直しの前に `force-stop` と HOME を行い、6秒あける。
+- 3ボタンナビの確認は、`adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton` で切り替え、
+  終わったら `...navbar.gestural` で戻す（`settings get secure navigation_mode` が 0 が3ボタン、2 がジェスチャー）。
+- 通知シェード（`adb shell cmd statusbar expand-notifications`）を撮ると他の通知の内容が写る。必要最小限の範囲を切り出し、中身は記録しない。
 - バナーの文言・ボタンの有無は、バナーが消える前に取る必要がある（2026-11-08 の T3 は消えた後で目視できず、ログで代替した）。
   画面の取得は `verification-cost-control` の方法で最小限にする。
 - 人の目でしか判断できない項目（タップ感、読みやすさ、TalkBack の読み上げ）は、ユーザーに見てもらい結果を聞く。
 
+## 5.1 adb と端末の落とし穴（実際に踏んだもの）
+
+- 同じ端末が USB と Wi-Fi の両方で見えると `more than one device/emulator` で失敗する。`ANDROID_SERIAL=<USB のシリアル>` を環境変数で指定する。
+- Git Bash では `/sdcard/...` が Windows のパスに書き換わる。`export MSYS_NO_PATHCONV=1` を先に付ける。
+- アクセシビリティのオン・オフはユーザーが端末の設定で行う（私は `settings put` で変えない）。確認の途中でオフになっていることがあるため、
+  始める前と、検知が出ないときに `settings get secure enabled_accessibility_services` で確かめる。
+- 端末に元からある版（例 Play 版 `com.mimiduku.mobile`）は触らない。確認用の GitHub 版 debug は別の applicationId で並べて入れ、アクセシビリティはどちらか一方だけオンにする。
+
 ## 6. 元へ戻す
 
-確認の後、1章で控えた状態へ戻す（利用モード・PIN・バッジの表示・通知・確認を省く対象）。テストページのサーバーを止め、
+確認の後、1章で控えた状態（利用モード・PIN・バッジの表示・通知・確認を省く対象）へ戻す。架空の広告アプリは消し（4章）、
+3ボタンナビへ切り替えたならジェスチャーへ戻す（5章）。テストページのサーバーを止め、
 `adb reverse --remove tcp:8000` を実行する。端末の回転・ナビゲーションの種類・ダークテーマ・フォントの大きさなど、
 確認のために変えた端末側の設定も戻す。戻したことを記録の備考に書く（4章の既存の記録と同じ書き方）。
 
