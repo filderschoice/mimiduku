@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- 0.2.0（versionCode 5）が Play のクローズドテストのリリースとして公開されたこと（ユーザーの申告。Console は未確認）を
+  `docs/RELEASE_NOTES.md` と BL-031 へ記録した（コード変更なし）。GitHub Releases の v0.1.0 の本文の「審査中で未公開」は未更新
+
 - 次の版 0.2.0 のリリースノートの下書きを `docs/RELEASE_NOTES.md` へ追加した（コード変更なし）。versionCode は
   `scriptselease-build.bat` が 5 へ上げる。release ビルドと配布はユーザーが行う
 
