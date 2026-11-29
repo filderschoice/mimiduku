@@ -4,8 +4,12 @@
 
 ## Unreleased
 
-- 次の版 0.2.0（GitHub 版・Play 版）のリリースノートの下書きを `docs/RELEASE_NOTES.md` へ追加した（未リリース。コード変更なし）。versionCode は
+- 次の版 0.2.0 のリリースノートの下書きを `docs/RELEASE_NOTES.md` へ追加した（コード変更なし）。versionCode は
   `scriptselease-build.bat` が 5 へ上げる。release ビルドと配布はユーザーが行う
+
+- 0.2.0（versionCode 5）の release ビルドと GitHub Releases（v0.2.0・プレリリース）の公開を記録した。
+  `scripts/version.properties` を `VERSION_CODE=5`・`VERSION_NAME=0.2.0` へ、README の版の記述と
+  `docs/RELEASE_NOTES.md` の 0.2.0 の日付を合わせた。タグは `47b8754`（ビルド元）を指す。Play 版は審査中（ユーザーの申告）で、BL-031 に記録した
 
 - 広告の案内パネルの「さわれるようにする」の幅を広げた（最小幅160dp・左右の余白24dp。BL-103 の実機確認での指摘）。あわせて、広告画面の実機確認用に、
   広告 SDK を含まない架空の広告アプリ `tools/verification/fake-ad-app/` を足した（みみづく本体の APK には入らない）。BL-103 の実機確認の結果は
