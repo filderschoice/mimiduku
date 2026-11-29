@@ -27,6 +27,8 @@ class OverlayController(
     private val onBadgeClose: () -> Unit = {},
     /** 案内パネルの「もどる」。本物の閉じるボタンの代理タップを試し、だめなら戻る（BL-021）。 */
     private val onAdClose: () -> Unit = onGoBack,
+    /** 案内パネルの「さわれるようにする」。シールドを外し、同じ広告画面では張り直さない。 */
+    private val onShieldRelease: () -> Unit = {},
 ) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -37,6 +39,12 @@ class OverlayController(
     private var shield: View? = null
     private val badge = BadgeOverlay(context, windowManager, onBadgePlacementChanged, onBadgeClose)
     private val shieldTimeoutRunnable = Runnable { setShield(false) }
+    private var releaseOffered = false
+    private val offerReleaseRunnable =
+        Runnable {
+            releaseOffered = true
+            adPanel?.findViewById<Button>(R.id.ad_panel_release)?.visibility = View.VISIBLE
+        }
 
     /** [onExclude] があれば「今後は確認しない」のボタンを出す。押すとバナーを閉じて呼ぶ。 */
     fun show(
@@ -90,6 +98,14 @@ class OverlayController(
         val view =
             adPanel ?: LayoutInflater.from(context).inflate(R.layout.overlay_ad_panel, null).also { panel ->
                 panel.findViewById<Button>(R.id.ad_panel_back).setOnClickListener { onAdClose() }
+                panel.findViewById<Button>(R.id.ad_panel_release).apply {
+                    setText(spec.releaseLabelRes)
+                    visibility = if (releaseOffered) View.VISIBLE else View.GONE
+                    setOnClickListener {
+                        onShieldRelease()
+                        setShield(false)
+                    }
+                }
                 windowManager.addView(panel, OverlayLayout.edge(Gravity.BOTTOM))
                 adPanel = panel
             }
@@ -106,7 +122,10 @@ class OverlayController(
     fun setShield(on: Boolean) {
         if (on == (shield != null)) return
         handler.removeCallbacks(shieldTimeoutRunnable)
+        handler.removeCallbacks(offerReleaseRunnable)
         if (!on) {
+            releaseOffered = false
+            adPanel?.findViewById<Button>(R.id.ad_panel_release)?.visibility = View.GONE
             shield?.let { runCatching { windowManager.removeView(it) } }
             shield = null
             return
@@ -122,6 +141,7 @@ class OverlayController(
         windowManager.addView(view, OverlayLayout.shield())
         shield = view
         handler.postDelayed(shieldTimeoutRunnable, ShieldTimer.MAX_SHIELD_MILLIS)
+        handler.postDelayed(offerReleaseRunnable, RELEASE_OFFER_MILLIS)
         // 案内パネルをシールドより上に置くため、出ていれば付け直す。
         adPanel?.let { panel ->
             runCatching { windowManager.removeView(panel) }
@@ -172,5 +192,8 @@ class OverlayController(
     private companion object {
         /** 広告が透けて見える程度の半透明の黒。 */
         const val SHIELD_COLOR = 0x66000000
+
+        /** シールドを張ってから「さわれるようにする」を出すまでの時間。 */
+        const val RELEASE_OFFER_MILLIS = 5_000L
     }
 }

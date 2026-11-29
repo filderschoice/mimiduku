@@ -5,6 +5,34 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
+- date: 2026-11-29 13:00
+  summary: 広告のタップシールドを、5秒後に出るボタンで利用者が外せるようにする（BL-103）
+  details:
+    変更内容: >-
+      ユーザーの依頼で、シールドを張って5秒後に案内パネルへ「さわれるようにする」ボタンを出し、押すとシールドを外すようにした。
+      OverlayController が5秒後にボタンを出して押下を onShieldRelease で伝え、サービスが ShieldTimer.release() を呼ぶ
+      （外した後は同じ広告画面で張り直さない）。ボタンは本リポジトリの既定の判断として、こどもモードのシールドと同時にだけ出る
+      （シールドを張るのがこどもモードだけのため）。ShieldTimerTest へ1件追加し、DESIGN.md の FR-16 と TESTING.md（P7c）を合わせた。
+      実機はUSB接続済みだが、テスト広告のアプリと、みみづくのアクセシビリティ・同意の操作が必要なため確認は未実施（BL-103）。
+    変更ファイル:
+      - mobile/src/main/kotlin/com/mimiduku/mobile/overlay/OverlayController.kt
+      - mobile/src/main/kotlin/com/mimiduku/mobile/overlay/ShieldTimer.kt
+      - mobile/src/main/kotlin/com/mimiduku/mobile/overlay/AdPanelSpec.kt
+      - mobile/src/main/kotlin/com/mimiduku/mobile/service/MimidukuAccessibilityService.kt
+      - mobile/src/main/res/layout/overlay_ad_panel.xml
+      - mobile/src/main/res/values/strings.xml
+      - mobile/src/test/kotlin/com/mimiduku/mobile/overlay/ShieldTimerTest.kt
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+      - docs/TESTING.md
+      - CHANGELOG.md
+    検証コマンド: >-
+      ./gradlew --continue ktlintCheck detekt testGithubDebugUnitTest --console=plain（軽い検証）
+    検証結果: >-
+      成功 - 軽い検証は成功。実機での確認は未実施（BL-103）
+    関連ID:
+      - BL-103
 - date: 2026-11-29 12:00
   summary: こどもモードの全画面広告で、カウントダウンの終了時にタップシールドを外す（BL-103）
   details:

@@ -29,6 +29,7 @@
     <string name="child_ad_panel_message">こうこくだよ。さわらないでね。</string>
     <string name="child_ad_panel_countdown">こうこくだよ。さわらないでね。あと %1$d びょう</string>
     <string name="child_ad_panel_back">もどる</string>
+    <string name="child_ad_panel_release">さわれるようにする</string>
 
     <!-- おとなモード（通常の文言で、検知理由を具体的に示す） -->
     <string name="adult_transition_title">%1$sへの移動を検知しました</string>

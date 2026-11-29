@@ -20,6 +20,11 @@ class ShieldTimer(
     private var sawCountdown = false
     private var released = false
 
+    /** 利用者が「さわれるようにする」を押したとき。その広告画面が終わるまで張り直さない。 */
+    fun release() {
+        released = true
+    }
+
     fun shouldShield(
         state: AdScreenState?,
         nowMillis: Long,

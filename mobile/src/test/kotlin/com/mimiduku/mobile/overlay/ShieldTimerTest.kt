@@ -58,4 +58,15 @@ class ShieldTimerTest {
         assertTrue(timer.shouldShield(noCountdown, 30_000))
         assertFalse(timer.shouldShield(noCountdown, 60_000))
     }
+
+    @Test
+    fun `the shield released by the user is not raised again for the same ad`() {
+        assertTrue(timer.shouldShield(childFullScreen, 0))
+
+        timer.release()
+
+        assertFalse(timer.shouldShield(childFullScreen, 1_000))
+        timer.shouldShield(null, 2_000)
+        assertTrue(timer.shouldShield(childFullScreen, 3_000))
+    }
 }
