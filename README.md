@@ -60,7 +60,7 @@ GitHub 版と Google Play 版は同じソースから作り、機能の違いは
 ## 前提条件
 
 - Android 10（API 29）以降
-- 現在は GitHub からの配布（サイドロード）が前提です。GitHub Releases に v0.1.0（プレリリース）の APK があります。
+- 現在は GitHub からの配布（サイドロード）が前提です。GitHub Releases に v0.2.0（プレリリース）の APK があります。
   Google Play 版はクローズドテストの段階で、一般公開はまだです
 - Android 16 以降の「高度な保護（Advanced Protection）」を有効にした端末では、アクセシビリティ API が
   支援技術アプリに限られるため動作しない見込みです（未確認）
@@ -182,8 +182,8 @@ scripts\release-build.bat -VersionCode 2 -VersionName 0.2.0
 ```
 
 - versionCode は、配布するたびに前の版より大きい整数にします（既定は1つ上げる）。versionName は利用者に見える版で、
-  両方の版で共通です（現在 `0.1.0`）
-- 引数なしで実行すると、`scripts/version.properties` の記録（現在 `VERSION_CODE=4`）より 1 つ大きい versionCode になります。
+  両方の版で共通です（現在 `0.2.0`）
+- 引数なしで実行すると、`scripts/version.properties` の記録（現在 `VERSION_CODE=5`）より 1 つ大きい versionCode になります。
   記録が無い初回だけは、`scripts\release-build.bat -VersionCode 1` のように明示して始めます
 - `-VersionCode` に 0 以下・整数でない値を指定した場合と、`scripts/version.properties` に読めない行がある場合は、
   ビルドに進まずに中止します（読めない行は行番号で示す）

@@ -207,6 +207,9 @@
     2026-11-27 に手元の mobile-play-release.aab（2026-11-23 のビルド。アップロードした AAB と同一かは未確認。versionCode は未確認）を
     展開し、マニフェストの文字列を調べた。INTERNET 権限なし、applicationId com.mimiduku.mobile、POST_NOTIFICATIONS・DUMP・
     BIND_ACCESSIBILITY_SERVICE の記述あり、ProfileInstallReceiver あり、META-INF に署名ファイルあり（鍵は扱っていない）
+    2026-11-29 に 0.2.0（versionCode 5）を release ビルドした（ユーザーが scripts/release-build.bat を実行。BUILD SUCCESSFUL）。GitHub 版は
+    v0.2.0（プレリリース。タグは 47b8754、署名の SHA-256 は v0.1.0 と同じ）を公開した。Play 版の AAB（versionCode 5）は、ユーザーの申告で審査中
+    （Console の画面は未確認。アップロードしたトラックと審査の結果は未確認）。Release の本文は v0.2.0 では「審査中で未公開」と書いていない。
   優先度: P3
   状態: 進行中
   担当: ユーザー
