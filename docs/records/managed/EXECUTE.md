@@ -5,6 +5,32 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
+- date: 2026-11-29 14:48
+  summary: 案内パネルの「さわれるようにする」の幅を広げ、広告画面の実機確認用に架空の広告アプリを足した（BL-103・BL-111）
+  details:
+    変更内容: >-
+      BL-103 の実機確認で「さわれるようにする」の幅が文字ぎりぎりだったため、overlay_ad_panel.xml のボタンに minWidth 160dp と
+      左右の余白 24dp を足した（実機で見た目を確認）。広告画面の確認に使うテスト広告が無かったため、広告 SDK を含まない架空の広告アプリ
+      tools/verification/fake-ad-app/ を足した（Activity のクラス名を広告 SDK の接頭辞に合わせて広告画面として判定させる。別の Gradle プロジェクトで
+      本体のビルドには入らない）。実機（Pixel 8 Pro）で P6・P7b・P7c・P8・P7d の一部を確認し、結果を TESTING.md 4章に記録した。
+      3ボタンナビで案内パネルがナビバーに重なる件を BL-111 に起票した。DESIGN.md の FR-16 と UI_DESIGN.html のボタンの寸法を合わせた。
+    変更ファイル:
+      - mobile/src/main/res/layout/overlay_ad_panel.xml
+      - tools/verification/fake-ad-app/
+      - docs/design/UI_DESIGN.html
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+      - docs/TESTING.md
+      - CHANGELOG.md
+    検証コマンド: >-
+      ./gradlew :mobile:assembleGithubDebug と ./gradlew -p tools/verification/fake-ad-app assembleDebug、実機での確認。
+      品質ゲートの全件は未実行
+    検証結果: >-
+      成功 - 2つのビルドと実機での見た目の確認。品質ゲート（ktlint・detekt・単体テスト・Lint）は未実行。BL-103 は P7・実際の広告での確認が残るため進行中
+    関連ID:
+      - BL-103
+      - BL-111
 - date: 2026-11-29 15:00
   summary: シールドの状態を、広告画面でない状態が3秒以上続いたときだけ戻す（BL-103）
   details:
