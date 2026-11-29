@@ -200,7 +200,6 @@
     Console の画面は未確認）。docs/CLOSED_TEST.md の STEP 2 へこの URL を記入し、冒頭の「配布しない」注記を外した（main へ入るまでは
     フィードバックチャネルの URL が 404 のため、配布は main へのマージ後）。同日にユーザーが、健康アプリの申告も完了済みと申告した
     （Console の画面は未確認）。上の「健康アプリの申告の完了」は済みとして、残りから外す。
-    Play 版が公開された後は、Release の本文（「Play 版は審査中で未公開」）の更新が要る。
     AAB の権限に含まれる DUMP の出どころは、androidx.profileinstaller の ProfileInstallReceiver（ライブラリがマニフェストへ足すレシーバー）が
     android:permission="android.permission.DUMP" を付けているもの（Play 版 release のマージ後マニフェストで確認。アプリの uses-permission ではなく、
     レシーバーへ送れる側に DUMP を要求する指定で、adb のシェルなどシステム側が使う）。アプリ自身が宣言する権限は POST_NOTIFICATIONS だけ。
@@ -211,8 +210,7 @@
     v0.2.0（プレリリース。タグは 47b8754、署名の SHA-256 は v0.1.0 と同じ）を公開した。Play 版の AAB（versionCode 5）は、ユーザーの申告で審査中
     （Console の画面は未確認。アップロードしたトラックと審査の結果は未確認）。Release の本文は v0.2.0 では「審査中で未公開」と書いていない。
     2026-11-29 にユーザーが、0.2.0（versionCode 5）がクローズドテストのリリースとして公開されたと申告した（Console の画面は未確認）。
-    docs/RELEASE_NOTES.md の 0.2.0 を「公開しました」へ直した。GitHub Releases の v0.1.0 の本文に「Google Play 版は現在、審査中で未公開です」
-    が残っている（自律ループでは gh の書き込みをしないため未更新。ユーザーの指示のもとで gh release edit が要る）。
+    docs/RELEASE_NOTES.md の 0.2.0 を「公開しました」へ直した。GitHub Releases の v0.1.0 の本文は「クローズドテストで公開中です（一般公開はまだです）」へ直した（2026-11-29）。
     製品版への申請の条件（12 人以上のオプイン・14 日間以上）の進み具合は未確認。
   優先度: P3
   状態: 進行中
