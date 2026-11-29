@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- 次の版 0.2.0（GitHub 版・Play 版）のリリースノートの下書きを `docs/RELEASE_NOTES.md` へ追加した（未リリース。コード変更なし）。versionCode は
+  `scriptselease-build.bat` が 5 へ上げる。release ビルドと配布はユーザーが行う
+
 - 広告の案内パネルの「さわれるようにする」の幅を広げた（最小幅160dp・左右の余白24dp。BL-103 の実機確認での指摘）。あわせて、広告画面の実機確認用に、
   広告 SDK を含まない架空の広告アプリ `tools/verification/fake-ad-app/` を足した（みみづく本体の APK には入らない）。BL-103 の実機確認の結果は
   `docs/TESTING.md` 4章に記録し、3ボタンナビで案内パネルがナビバーに重なる件を BL-111 に起票した
