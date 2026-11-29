@@ -12,6 +12,8 @@ data class AdPanelSpec(
     @StringRes val countdownMessageRes: Int,
     val countdownSeconds: Int?,
     @StringRes val backLabelRes: Int,
+    /** シールドを外すボタンの文言。シールドを張るのはこどもモードだけなので、おとなモードでは使わない。 */
+    @StringRes val releaseLabelRes: Int = R.string.child_ad_panel_release,
 ) {
     companion object {
         fun from(state: AdScreenState): AdPanelSpec =

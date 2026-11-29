@@ -133,6 +133,7 @@ class MimidukuAccessibilityService : AccessibilityService() {
                 onBadgePlacementChanged = badgeSettings::setPlacement,
                 onGoBack = { performGlobalAction(GLOBAL_ACTION_BACK) },
                 onAdClose = ::closeAd,
+                onShieldRelease = shieldTimer::release,
                 onBadgeClose = {
                     badgeSettings.setVisible(false)
                     refreshBadge()
@@ -145,6 +146,13 @@ class MimidukuAccessibilityService : AccessibilityService() {
         val engine = engine ?: return
         val paused = protectionStopped
         // 処理したイベントでは、広告画面の表示と一緒にバッジも合わせ終えている。
+        if (paused) {
+            // 止まっている間は process() が呼ばれず、出ていた案内パネルとシールドが「もどる」の無いまま残るため外す。
+            engine.adScreen = null
+            shieldTimer.shouldShield(null, SystemClock.elapsedRealtime())
+            overlay?.setShield(false)
+            overlay?.showAdPanel(null)
+        }
         val synced = !paused && process(engine, event)
         if (!synced) updateBadge(paused, onAdScreen = !paused && FEATURES.badgeReactsToAds && engine.adScreen != null)
     }
@@ -282,14 +290,15 @@ class MimidukuAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         // サイトの判定待ちの検知は、バナーを出さずにログだけ残す（BL-081）。書き込みは下の shutdown より前に依頼する
         // （shutdown の後の execute は拒否される）。接続前（engine が無い）なら待ちも無い。
-        if (engine != null) domainWait.finish() else domainCheck.cancel()
-        scanSettle.cancel()
-        unregisterReceiver(toggleReceiver)
-        badgeNotification.cancel()
-        overlay?.dismissAll()
+        runCatching { if (engine != null) domainWait.finish() else domainCheck.cancel() }
+        runCatching { scanSettle.cancel() }
+        // どれかが例外を出しても、後ろの後始末（特にオーバーレイの解除）へ届くよう個別に守る。
+        runCatching { unregisterReceiver(toggleReceiver) }
+        runCatching { if (::badgeNotification.isInitialized) badgeNotification.cancel() }
+        runCatching { overlay?.dismissAll() }
         overlay = null
         engine = null
-        logExecutor.shutdown()
+        runCatching { logExecutor.shutdown() }
         // 依頼済みの書き込みは shutdown 後も実行されるが、サービスの終了後はプロセスがいつ止められてもよい状態になるため、
         // 書き終えるまで少しだけ待つ（通常は待ち行列が空で、すぐに戻る）。
         runCatching { logExecutor.awaitTermination(LOG_FLUSH_MILLIS, TimeUnit.MILLISECONDS) }
