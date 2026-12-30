@@ -152,21 +152,64 @@ keytool -genkeypair -v -keystore mimiduku-release.jks -alias <鍵の別名> \
 - 同じ鍵を、GitHub 版の APK の署名と、Play 版の AAB のアップロード鍵の両方に使います（Play 版の配信時の署名は
   Play App Signing の鍵で、アップロード鍵とは別）。
 
-### 2. 鍵の場所とパスワードを `local.properties` へ書く
+### 2. 署名情報を暗号化ファイルへ登録する（初回と PC の再セットアップ後）
 
-`local.properties`（リポジトリの直下。`.gitignore` の対象）へ次のキーを足します。値はプレースホルダーで、実際の値に置き換えます。
+署名情報は、リポジトリ外の `%USERPROFILE%\.secrets\android\mimiduku.xml` に保存します。リポジトリの直下で次を実行します
+（PowerShell 7 と Windows PowerShell 5.1 のどちらでも動きます）。
 
-```properties
-RELEASE_STORE_FILE=/absolute/path/to/mimiduku-release.jks
-RELEASE_STORE_PASSWORD=<鍵ストアのパスワード>
-RELEASE_KEY_ALIAS=<鍵の別名>
-RELEASE_KEY_PASSWORD=<鍵のパスワード>
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\register-signing-secrets.ps1
 ```
 
-`mobile/build.gradle.kts` は4つのキーがすべてあるときだけ release の署名を設定します。すべて無い場合、release の成果物は
+- `local.properties` に次の4つのキーがあればその値を取り込み、足りないキーは入力を求めます。値は画面へ表示せず、
+  `local.properties` は変更しません。`RELEASE_STORE_FILE`（鍵ストア）は、実在するファイルの絶対パスにします
+
+  | キー | 内容 |
+  | --- | --- |
+  | `RELEASE_STORE_FILE` | 鍵ストアの絶対パス |
+  | `RELEASE_STORE_PASSWORD` | 鍵ストアのパスワード |
+  | `RELEASE_KEY_ALIAS` | 鍵の別名 |
+  | `RELEASE_KEY_PASSWORD` | 鍵のパスワード |
+
+- 登録済みの場合は中止します。上書きするときは `-Force` を付けます。`local.properties` に値が残っていると、その値を
+  取り込みます
+- ファイルは Windows の DPAPI で暗号化され、**同じ PC の同じユーザーだけが復号できます**。PC の再セットアップ、
+  ユーザーの作り直し、別の PC へのコピーでは復号できません。鍵ストアの原本・パスワード・別名はパスワードマネージャー等に
+  保管し、その場合はこの手順で登録し直します（`-Force`）
+- `local.properties` に値がある場合は、登録のあと次の「`local.properties` からの移行」を行います
+
+#### `local.properties` からの移行（1回だけ）
+
+登録後のリリースビルドは、暗号化ファイルの値を Gradle プロパティとして渡すため、`local.properties` に値が残っていても
+暗号化ファイルの値が使われます。確認のために `local.properties` を退避したりコピーしたりしないでください
+（`local.properties.bak` などの別名は `.gitignore` の対象外で、平文のパスワードが追跡の候補になります）。読み込み元を
+切り分けたい場合は、`RELEASE_*` の行頭に `#` を付けて無効にします。
+
+1. 上の手順で登録します。
+2. `scripts/version.properties` の現在の値を指定してビルドします（版の記録が進みません）。この成果物は確認用で、
+   配布しません。
+
+   ```bat
+   scripts\release-build.bat -VersionCode <VERSION_CODE の現在値> -VersionName <VERSION_NAME の現在値>
+   ```
+
+3. APK と AAB の証明書の SHA-256 が、配布中の版（GitHub Releases の APK）と同じことを確かめます。
+
+   ```powershell
+   $apksigner = "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat"
+   & $apksigner verify --print-certs <GitHub Releases からダウンロードした APK>
+   & $apksigner verify --print-certs mobile\build\outputs\apk\github\release\mobile-github-release.apk
+   keytool -printcert -jarfile mobile\build\outputs\bundle\playRelease\mobile-play-release.aab
+   ```
+
+4. 一致したら `local.properties` の `RELEASE_*` の4行を削除します（`sdk.dir` は残す）。
+
+移行が終わるまでは、暗号化ファイルが無ければ `local.properties` の4つのキーも読みます（警告を出します）。Gradle の
+プロパティと `local.properties` の両方にあるキーは、Gradle のプロパティが優先です。
+`mobile/build.gradle.kts` は4つがすべてそろったときだけ release の署名を設定します。どれも無い場合、release の成果物は
 署名なしのままで、`assembleDebug` などの通常のビルドには影響しません。一部だけある場合は、release のビルドを実行したときに
-足りないキーの名前を示して失敗します（debug のビルドと品質ゲートは通る）。`RELEASE_STORE_FILE` を相対パスで書いた場合は、
-リポジトリの直下（`local.properties` と同じフォルダ）を基準に解決します。
+足りないキーの名前を示して失敗します（debug のビルドと品質ゲートは通る）。`local.properties` の `RELEASE_STORE_FILE` を
+相対パスで書いた場合は、リポジトリの直下を基準に解決します。
 
 ### 3. 版を上げてビルドする（`scripts/release-build.bat`）
 
@@ -187,6 +230,13 @@ scripts\release-build.bat -VersionCode 2 -VersionName 0.2.0
   記録が無い初回だけは、`scripts\release-build.bat -VersionCode 1` のように明示して始めます
 - `-VersionCode` に 0 以下・整数でない値を指定した場合と、`scripts/version.properties` に読めない行がある場合は、
   ビルドに進まずに中止します（読めない行は行番号で示す）
+- 署名情報は暗号化ファイルから読み、Gradle の実行中だけ環境変数 `ORG_GRADLE_PROJECT_RELEASE_*` で渡して、終了時
+  （失敗した場合も）に消します（呼び出し元に同名の環境変数があれば元の値に戻します）。別の場所のファイルを使うときは
+  `-SecretsFile <パス>` を指定します（指定したファイルが無ければ中止します）。環境変数を引き継いだ
+  プロセスがビルド後に残らないように、Gradle は `--no-daemon`、Kotlin のコンパイルは Gradle のプロセス内で行います
+- `gradlew` を直接実行した場合は暗号化ファイルを読みません。Gradle プロパティ（`-P`、環境変数
+  `ORG_GRADLE_PROJECT_RELEASE_*`、Gradle ユーザーホームの `gradle.properties`）にも `local.properties` にも値が無ければ
+  署名されません
 - スクリプトは Gradle へ `-PappVersionCode`・`-PappVersionName` を渡して上書きします。指定しない通常のビルドは
   `mobile/build.gradle.kts` の既定値（versionCode 1・versionName `0.1.0`）のままです
 - ビルドには数分かかります。失敗した場合は `scripts/version.properties` は更新されないため、そのまま再実行できます

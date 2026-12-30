@@ -5,6 +5,20 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
+- id: BL-112
+  区分: 人手検証
+  タスク内容: >-
+    release の署名情報を local.properties から暗号化ファイル（%USERPROFILE%\.secrets\android\mimiduku.xml）へ移す。
+    手順は README.md「リリースビルド」の「local.properties からの移行」（登録、現在の版を指定した確認用ビルド、
+    APK と AAB の証明書を配布中の版と照合、local.properties の RELEASE_* の4行を削除）。移行後に、local.properties を読む経路を build.gradle.kts と release-build.ps1 から
+    外すかを決める。
+  優先度: P2
+  状態: 未着手
+  担当: ユーザー
+  完了条件: 暗号化ファイルだけで署名つきの APK と AAB が作れ、local.properties に RELEASE_* が残っていない
+  依存: []
+  根拠: 本物の鍵と local.properties はエージェントが扱わない（guardrails 12.5）。仕組みはダミーの鍵で確認済み。
+
 - id: BL-105
   区分: 不具合
   タスク内容: >-

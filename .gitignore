@@ -36,3 +36,6 @@ replay_pid*.log
 # Python のキャッシュ（検査スクリプトの実行で生成される）
 __pycache__/
 *.pyc
+
+# エージェントの一時ファイル
+.tmp/
