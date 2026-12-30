@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+- release の署名情報を、リポジトリ外の暗号化ファイル（`%USERPROFILE%\.secrets\android\mimiduku.xml`。DPAPI）へ移せるようにした。
+  `scripts/register-signing-secrets.ps1` を足し、`release-build.ps1` は Gradle の実行中だけ環境変数で渡して消し（`-SecretsFile` を追加）、
+  Kotlin のコンパイルを in-process にした。`mobile/build.gradle.kts` は Gradle プロパティを優先し、移行が終わるまで `local.properties` も読む。
+  `release-build.bat` のコメントを英数字にして改行を CRLF にし、`.gitignore` に `.tmp/` を足した。移行はユーザーが行う（BL-112）
+
 - 0.2.0（versionCode 5）が Play のクローズドテストのリリースとして公開されたこと（ユーザーの申告。Console は未確認）を
   `docs/RELEASE_NOTES.md` と BL-031 へ記録した（コード変更なし）。GitHub Releases の v0.1.0 の本文の「審査中で未公開」は未更新
 

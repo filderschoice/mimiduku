@@ -8,7 +8,9 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// release 版の署名情報は local.properties（.gitignore の対象。鍵と値はユーザーが作成・保管する。BL-075）から読む。
+// release 版の署名情報は Gradle プロパティを優先して読む（scripts/release-build.ps1 が、リポジトリ外の暗号化ファイルの値を
+// Gradle の実行中だけ環境変数 ORG_GRADLE_PROJECT_RELEASE_* で渡す。BL-112）。移行が終わるまでは local.properties
+// （.gitignore の対象）の値も読む。鍵と値はユーザーが作成・保管する（BL-075）。
 // sesami-wear と同じキー名（RELEASE_STORE_FILE・RELEASE_STORE_PASSWORD・RELEASE_KEY_ALIAS・RELEASE_KEY_PASSWORD）。
 // 未設定でも assembleDebug などの通常のビルドと品質ゲートには影響しない（release 版は署名なしのまま）。
 // RELEASE_STORE_FILE の相対パスはリポジトリの直下（local.properties と同じフォルダ）を基準に解決する。
@@ -19,18 +21,23 @@ val releaseKeystoreProperties =
             FileInputStream(propertiesFile).use { load(it) }
         }
     }
+
+fun releaseSigningValue(name: String): String? =
+    (findProperty(name) as String?)?.takeIf { it.isNotBlank() } ?: releaseKeystoreProperties.getProperty(name)
+
 val releaseSigningKeys =
     listOf("RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD")
-val missingReleaseSigningKeys = releaseSigningKeys.filter { releaseKeystoreProperties.getProperty(it).isNullOrBlank() }
+val missingReleaseSigningKeys = releaseSigningKeys.filter { releaseSigningValue(it).isNullOrBlank() }
 val hasReleaseSigningConfig = missingReleaseSigningKeys.isEmpty()
 
 // 4つのキーの一部だけがある場合は、署名の設定を作らず、release のビルドを実行したときだけ欠けているキーの名前を示して
 // 失敗させる（値は出さない）。null のまま署名させると分かりにくいエラーになるため。debug のビルドと品質ゲートは通す。
 if (missingReleaseSigningKeys.size in 1 until releaseSigningKeys.size) {
     val message =
-        "local.properties の release 署名の設定が不足しています。足りないキー: " +
+        "release 署名の設定が不足しています。足りないキー: " +
             missingReleaseSigningKeys.joinToString("、") +
-            "（4つのキーをすべて書くか、すべて消してください。README.md「リリースビルド」）"
+            "（読み込み元は Gradle プロパティ（scripts/release-build.ps1 が暗号化ファイルから渡す）と local.properties。" +
+            "4つのキーをすべてそろえるか、すべて無くしてください。README.md「リリースビルド」）"
     tasks.matching { it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild") }.configureEach {
         doFirst { throw GradleException(message) }
     }
@@ -71,10 +78,10 @@ android {
     signingConfigs {
         if (hasReleaseSigningConfig) {
             create("release") {
-                storeFile = rootProject.file(releaseKeystoreProperties.getProperty("RELEASE_STORE_FILE"))
-                storePassword = releaseKeystoreProperties.getProperty("RELEASE_STORE_PASSWORD")
-                keyAlias = releaseKeystoreProperties.getProperty("RELEASE_KEY_ALIAS")
-                keyPassword = releaseKeystoreProperties.getProperty("RELEASE_KEY_PASSWORD")
+                storeFile = rootProject.file(releaseSigningValue("RELEASE_STORE_FILE")!!)
+                storePassword = releaseSigningValue("RELEASE_STORE_PASSWORD")
+                keyAlias = releaseSigningValue("RELEASE_KEY_ALIAS")
+                keyPassword = releaseSigningValue("RELEASE_KEY_PASSWORD")
             }
         }
     }

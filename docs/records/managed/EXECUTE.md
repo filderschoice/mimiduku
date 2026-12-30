@@ -5,6 +5,37 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
+- date: 2026-12-30 11:53
+  summary: release の署名情報をリポジトリ外の暗号化ファイルへ移せるようにした（BL-112 の準備）
+  details:
+    変更内容: >-
+      scripts/register-signing-secrets.ps1 を追加し、release-build.ps1 が暗号化ファイル（既定は %USERPROFILE%\.secrets\android\mimiduku.xml、
+      -SecretsFile で変更可）の値を Gradle の実行中だけ環境変数で渡して消すようにした。残るデーモンへ引き継がせないため Kotlin のコンパイルは
+      in-process にした。build.gradle.kts は Gradle プロパティを優先し local.properties も読む。release-build.bat のコメントを英数字・CRLF にし、
+      .gitignore へ .tmp/ を追加し、README などを更新した。
+    変更ファイル:
+      - mobile/build.gradle.kts
+      - scripts/register-signing-secrets.ps1
+      - scripts/release-build.ps1
+      - scripts/release-build.bat
+      - .gitignore
+      - README.md
+      - CONTRIBUTING.local.md
+      - docs/RELEASE_NOTES.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/BACKLOG.md
+      - docs/records/managed/EXECUTE.md
+      - CHANGELOG.md
+    検証コマンド: >-
+      追跡ファイルと変更分の複製で、ダミーの鍵を使い register-signing-secrets.ps1 と release-build.bat / .ps1（PowerShell 7 と 5.1）を実行し、
+      apksigner verify と keytool -printcert で照合。ktlintCheck、detekt、lintGithubDebug lintPlayDebug、assembleDebug、
+      testGithubDebugUnitTest testPlayDebugUnitTest、markdownlint-cli2、validate-records.py、scan-secrets.py --include-unstaged
+    検証結果: >-
+      成功 - APK と AAB の証明書の SHA-256 がダミーの鍵と一致した。品質ゲートは上記がすべて成功（単体テストは各版252件）。
+      レビュー指摘の修正（署名情報の有無の判定先の追加、呼び出し元の環境変数の復元、明示した -SecretsFile が無い場合の中止、移行手順の一本化）もダミーで確認した。コミットが無いため scan-secrets.py --range main...HEAD は対象なし。本物の鍵での移行は未実施（BL-112）
+    関連ID:
+      - BL-112
+
 - date: 2026-11-29 14:48
   summary: 案内パネルの「さわれるようにする」の幅を広げ、広告画面の実機確認用に架空の広告アプリを足した（BL-103・BL-111）
   details:

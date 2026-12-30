@@ -10,8 +10,11 @@
     GitHub 版（com.mimiduku.mobile.full）と Play 版（com.mimiduku.mobile）は applicationId が異なるため、
     versionCode・versionName は両方の版で共通の1系列とする（sesami-wear の mobile と wear のような別系列は持たない）。
 
-    署名は local.properties の RELEASE_STORE_FILE などのキー（README.md「リリースビルド」）から mobile/build.gradle.kts が
-    読む。未設定の場合、成果物は署名なしのままになる。鍵の作成・保管と本スクリプトの実行はユーザーが行う
+    署名情報は、scripts/register-signing-secrets.ps1 で作ったリポジトリ外の暗号化ファイルから読み、Gradle の実行中だけ
+    環境変数 ORG_GRADLE_PROJECT_RELEASE_* で渡す（終了時は失敗した場合も消し、呼び出し元に同名の値があれば戻す）。
+    暗号化ファイルが無い場合は、Gradle プロパティ（呼び出し元の環境変数、Gradle ユーザーホームの gradle.properties）と、
+    移行が終わるまでは local.properties の RELEASE_* を mobile/build.gradle.kts が読む（README.md「リリースビルド」）。
+    どこにも無い場合、成果物は署名なしのままになる。鍵の作成・保管と本スクリプトの実行はユーザーが行う
     （エージェントは鍵を扱わず、release ビルドを実行しない。guardrails 12.5）。
 
 .PARAMETER VersionCode
@@ -20,6 +23,10 @@
 
 .PARAMETER VersionName
     固定で使う versionName（文字列。両方の版で共通）。省略時は現在値のまま。
+
+.PARAMETER SecretsFile
+    scripts/register-signing-secrets.ps1 で作った署名情報ファイル。省略時は
+    %USERPROFILE%\.secrets\android\mimiduku.xml。指定したファイルが無い場合は中止する。
 
 .EXAMPLE
     scripts\release-build.bat
@@ -32,7 +39,8 @@
 param(
     # [int] で受けると "1.5" が丸められ、数値でない値は英語の引数エラーになるため、文字列で受けて下で検査する。
     [string]$VersionCode,
-    [string]$VersionName
+    [string]$VersionName,
+    [string]$SecretsFile = (Join-Path $env:USERPROFILE ".secrets\android\mimiduku.xml")
 )
 
 $ErrorActionPreference = "Stop"
@@ -109,15 +117,71 @@ $gradleArgs = @(
     "-PappVersionCode=$newVersionCode"
     "-PappVersionName=$newVersionName"
     "--no-daemon"
+    # Kotlin のコンパイル用デーモンはビルド後も残り、署名情報の環境変数を引き継ぐため、Gradle のプロセス内でコンパイルする。
+    "-Pkotlin.compiler.execution.strategy=in-process"
 )
+
+# 署名情報はリポジトリ外の暗号化ファイル（DPAPI）から読み、Gradle の実行中だけ環境変数で渡す。
+$signingNames = "RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD"
+$signingValues = @{}
+$hasSigningSource = $true
+if (Test-Path -LiteralPath $SecretsFile) {
+    $stored = Import-Clixml -LiteralPath $SecretsFile
+    foreach ($name in $signingNames) {
+        if (-not $stored[$name]) {
+            throw "署名の設定が不足しています。署名情報ファイルに ${name} がありません（scripts/register-signing-secrets.ps1 -Force で登録し直してください）: $SecretsFile"
+        }
+        $signingValues[$name] = [System.Net.NetworkCredential]::new("", $stored[$name]).Password
+    }
+} else {
+    if ($PSBoundParameters.ContainsKey("SecretsFile")) {
+        throw "-SecretsFile に指定した署名情報ファイルがありません: $SecretsFile"
+    }
+    # 値は取り出さず、キーがあるかだけを調べる（呼び出し元の環境変数、Gradle ユーザーホームの gradle.properties、local.properties）。
+    $keyPattern = "^\s*RELEASE_(STORE_FILE|STORE_PASSWORD|KEY_ALIAS|KEY_PASSWORD)\s*="
+    $gradleUserHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE ".gradle" }
+    $userProperties = Join-Path $gradleUserHome "gradle.properties"
+    $hasGradleProperty =
+        @($signingNames | Where-Object { Test-Path -LiteralPath "Env:ORG_GRADLE_PROJECT_$_" }).Count -gt 0 -or
+        ((Test-Path -LiteralPath $userProperties) -and (Select-String -LiteralPath $userProperties -Pattern $keyPattern -Quiet))
+    $localProperties = Join-Path $repoRoot "local.properties"
+    $hasLocal = (Test-Path -LiteralPath $localProperties) -and
+        (Select-String -LiteralPath $localProperties -Pattern $keyPattern -Quiet)
+    if ($hasGradleProperty) {
+        Write-Host "Gradle プロパティ（環境変数 ORG_GRADLE_PROJECT_RELEASE_* か Gradle ユーザーホームの gradle.properties）の署名情報を使います。"
+    }
+    if ($hasLocal) {
+        Write-Warning "local.properties に署名情報があります。scripts/register-signing-secrets.ps1 で移行してください。"
+    }
+    $hasSigningSource = $hasGradleProperty -or $hasLocal
+    if (-not $hasSigningSource) {
+        Write-Warning "署名情報が見つかりません（暗号化ファイル: $SecretsFile）。成果物は署名なしになります。"
+    }
+}
+
+# 呼び出し元に同名の環境変数があった場合は、終了時に元の値へ戻す。
+$previousValues = @{}
+foreach ($name in $signingValues.Keys) {
+    $previousValues[$name] = [System.Environment]::GetEnvironmentVariable("ORG_GRADLE_PROJECT_$name")
+}
 
 Push-Location $repoRoot
 try {
+    foreach ($name in $signingValues.Keys) {
+        Set-Item -LiteralPath "Env:ORG_GRADLE_PROJECT_$name" -Value $signingValues[$name]
+    }
     & $gradlewPath @gradleArgs
     if ($LASTEXITCODE -ne 0) {
         throw "Gradle のビルドが失敗しました（終了コード: $LASTEXITCODE）。version.properties は更新していません。"
     }
 } finally {
+    foreach ($name in $signingValues.Keys) {
+        if ($null -eq $previousValues[$name]) {
+            Remove-Item -LiteralPath "Env:ORG_GRADLE_PROJECT_$name" -ErrorAction SilentlyContinue
+        } else {
+            Set-Item -LiteralPath "Env:ORG_GRADLE_PROJECT_$name" -Value $previousValues[$name]
+        }
+    }
     Pop-Location
 }
 
@@ -132,5 +196,7 @@ Write-Host "    → GitHub Releases などで配布する"
 Write-Host "  Play 版の AAB: mobile/build/outputs/bundle/playRelease/mobile-play-release.aab"
 Write-Host "    → Play Console へアップロードする"
 Write-Host ""
-Write-Host "署名の設定（local.properties）が無い場合、上の成果物は署名なしのままです（APK は mobile-github-release-unsigned.apk）。"
-Write-Host "手順は README.md「リリースビルド」を参照してください。"
+if (-not $hasSigningSource) {
+    Write-Host "署名情報（暗号化ファイル・Gradle プロパティ・local.properties）が見つからなかったため、上の成果物は署名なしのままです（APK は mobile-github-release-unsigned.apk）。"
+}
+Write-Host "署名情報の登録手順は README.md「リリースビルド」を参照してください。"
