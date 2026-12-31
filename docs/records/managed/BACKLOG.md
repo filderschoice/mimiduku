@@ -5,19 +5,19 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
-- id: BL-112
-  区分: 人手検証
+- id: BL-113
+  区分: 機能追加
   タスク内容: >-
-    release の署名情報を local.properties から暗号化ファイル（%USERPROFILE%\.secrets\android\mimiduku.xml）へ移す。
-    手順は README.md「リリースビルド」の「local.properties からの移行」（登録、現在の版を指定した確認用ビルド、
-    APK と AAB の証明書を配布中の版と照合、local.properties の RELEASE_* の4行を削除）。移行後に、local.properties を読む経路を build.gradle.kts と release-build.ps1 から
-    外すかを決める。
-  優先度: P2
-  状態: 未着手
+    この PC の release ビルドを、署名なしでビルドして別工程の署名ツールで署名する運用へ移す。署名ツールは今は AAB にしか署名できず、
+    GitHub 版の APK を扱えないため、APK の署名への対応を待つ。対応後は、対象の登録、APK と AAB の署名、証明書が配布中の版と同じことの確認、
+    Play Console の受け付けの確認を行い、そのあとで追跡対象外の手元の文書へ運用を記録する。公開している scripts/release-build.bat の手順は
+    標準として残す。
+  優先度: P3
+  状態: ブロック
   担当: ユーザー
-  完了条件: 暗号化ファイルだけで署名つきの APK と AAB が作れ、local.properties に RELEASE_* が残っていない
+  完了条件: 署名ツールで署名した APK と AAB の証明書が配布中の版と一致し、Play Console が AAB を受け付けて、手元の文書に運用が記録されている
   依存: []
-  根拠: 本物の鍵と local.properties はエージェントが扱わない（guardrails 12.5）。仕組みはダミーの鍵で確認済み。
+  根拠: 署名ツール側の APK 対応という、このリポジトリの外の作業を待つ（ユーザーの決定）。それまでは今の運用のままにする。
 
 - id: BL-105
   区分: 不具合

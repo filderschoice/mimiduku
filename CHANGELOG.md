@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- BL-112（この PC の release 署名情報の暗号化ファイルへの移行）をユーザーの確認で完了とし、BACKLOG から削除した（コード変更なし）。
+- release の署名の運用の見直しを、署名ツールの APK 対応待ちとして BL-113 に起票した（コード変更なし）。
 - release の署名情報を、リポジトリ外の暗号化ファイル（`%USERPROFILE%\.secrets\android\mimiduku.xml`。DPAPI）へ移せるようにした。
   `scripts/register-signing-secrets.ps1` を足し、`release-build.ps1` は Gradle の実行中だけ環境変数で渡して消し（`-SecretsFile` を追加）、
   Kotlin のコンパイルを in-process にした。`mobile/build.gradle.kts` は Gradle プロパティを優先し、移行が終わるまで `local.properties` も読む。
