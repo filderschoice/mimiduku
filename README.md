@@ -162,7 +162,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\register-signing
 ```
 
 - `local.properties` に次の4つのキーがあればその値を取り込み、足りないキーは入力を求めます。値は画面へ表示せず、
-  `local.properties` は変更しません。`RELEASE_STORE_FILE`（鍵ストア）は、実在するファイルの絶対パスにします
+  `local.properties` は変更しません（取り込むのは登録のときだけで、ビルドは `local.properties` の署名情報を読みません）。`RELEASE_STORE_FILE`（鍵ストア）は、実在するファイルの絶対パスにします
 
   | キー | 内容 |
   | --- | --- |
@@ -176,14 +176,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\register-signing
 - ファイルは Windows の DPAPI で暗号化され、**同じ PC の同じユーザーだけが復号できます**。PC の再セットアップ、
   ユーザーの作り直し、別の PC へのコピーでは復号できません。鍵ストアの原本・パスワード・別名はパスワードマネージャー等に
   保管し、その場合はこの手順で登録し直します（`-Force`）
-- `local.properties` に値がある場合は、登録のあと次の「`local.properties` からの移行」を行います
+- `local.properties` に値がある場合は、登録のあと次の「`local.properties` の署名情報を消す」を行います
 
-#### `local.properties` からの移行（1回だけ）
+#### `local.properties` の署名情報を消す
 
-登録後のリリースビルドは、暗号化ファイルの値を Gradle プロパティとして渡すため、`local.properties` に値が残っていても
-暗号化ファイルの値が使われます。確認のために `local.properties` を退避したりコピーしたりしないでください
-（`local.properties.bak` などの別名は `.gitignore` の対象外で、平文のパスワードが追跡の候補になります）。読み込み元を
-切り分けたい場合は、`RELEASE_*` の行頭に `#` を付けて無効にします。
+ビルドは `local.properties` の `RELEASE_*` を読まないため、残っていても使われず、平文のパスワードが残るだけです。
+登録後に次の順で消します。確認のために `local.properties` を退避したりコピーしたりしないでください
+（`local.properties.bak` などの別名は `.gitignore` の対象外で、平文のパスワードが追跡の候補になります）。
 
 1. 上の手順で登録します。
 2. `scripts/version.properties` の現在の値を指定してビルドします（版の記録が進みません）。この成果物は確認用で、
@@ -204,12 +203,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\register-signing
 
 4. 一致したら `local.properties` の `RELEASE_*` の4行を削除します（`sdk.dir` は残す）。
 
-移行が終わるまでは、暗号化ファイルが無ければ `local.properties` の4つのキーも読みます（警告を出します）。Gradle の
-プロパティと `local.properties` の両方にあるキーは、Gradle のプロパティが優先です。
-`mobile/build.gradle.kts` は4つがすべてそろったときだけ release の署名を設定します。どれも無い場合、release の成果物は
-署名なしのままで、`assembleDebug` などの通常のビルドには影響しません。一部だけある場合は、release のビルドを実行したときに
-足りないキーの名前を示して失敗します（debug のビルドと品質ゲートは通る）。`local.properties` の `RELEASE_STORE_FILE` を
-相対パスで書いた場合は、リポジトリの直下を基準に解決します。
+`mobile/build.gradle.kts` は、4つのキーが Gradle プロパティにすべてそろったときだけ release の署名を設定します。
+どれも無い場合、release の成果物は署名なしのままで、`assembleDebug` などの通常のビルドには影響しません。一部だけある
+場合は、release のビルドを実行したときに足りないキーの名前を示して失敗します（debug のビルドと品質ゲートは通る）。
+`RELEASE_STORE_FILE` を相対パスで渡した場合は、リポジトリの直下を基準に解決します。
 
 ### 3. 版を上げてビルドする（`scripts/release-build.bat`）
 
@@ -235,7 +232,7 @@ scripts\release-build.bat -VersionCode 2 -VersionName 0.2.0
   `-SecretsFile <パス>` を指定します（指定したファイルが無ければ中止します）。環境変数を引き継いだ
   プロセスがビルド後に残らないように、Gradle は `--no-daemon`、Kotlin のコンパイルは Gradle のプロセス内で行います
 - `gradlew` を直接実行した場合は暗号化ファイルを読みません。Gradle プロパティ（`-P`、環境変数
-  `ORG_GRADLE_PROJECT_RELEASE_*`、Gradle ユーザーホームの `gradle.properties`）にも `local.properties` にも値が無ければ
+  `ORG_GRADLE_PROJECT_RELEASE_*`、Gradle ユーザーホームの `gradle.properties`）に値が無ければ
   署名されません
 - スクリプトは Gradle へ `-PappVersionCode`・`-PappVersionName` を渡して上書きします。指定しない通常のビルドは
   `mobile/build.gradle.kts` の既定値（versionCode 1・versionName `0.1.0`）のままです
