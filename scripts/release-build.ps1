@@ -12,8 +12,8 @@
 
     署名情報は、scripts/register-signing-secrets.ps1 で作ったリポジトリ外の暗号化ファイルから読み、Gradle の実行中だけ
     環境変数 ORG_GRADLE_PROJECT_RELEASE_* で渡す（終了時は失敗した場合も消し、呼び出し元に同名の値があれば戻す）。
-    暗号化ファイルが無い場合は、Gradle プロパティ（呼び出し元の環境変数、Gradle ユーザーホームの gradle.properties）と、
-    移行が終わるまでは local.properties の RELEASE_* を mobile/build.gradle.kts が読む（README.md「リリースビルド」）。
+    暗号化ファイルが無い場合は、Gradle プロパティ（呼び出し元の環境変数、Gradle ユーザーホームの gradle.properties）を
+    mobile/build.gradle.kts が読む（README.md「リリースビルド」）。local.properties の RELEASE_* は読まない。
     どこにも無い場合、成果物は署名なしのままになる。鍵の作成・保管と本スクリプトの実行はユーザーが行う
     （エージェントは鍵を扱わず、release ビルドを実行しない。guardrails 12.5）。
 
@@ -137,23 +137,17 @@ if (Test-Path -LiteralPath $SecretsFile) {
     if ($PSBoundParameters.ContainsKey("SecretsFile")) {
         throw "-SecretsFile に指定した署名情報ファイルがありません: $SecretsFile"
     }
-    # 値は取り出さず、キーがあるかだけを調べる（呼び出し元の環境変数、Gradle ユーザーホームの gradle.properties、local.properties）。
+    # 値は取り出さず、キーがあるかだけを調べる（呼び出し元の環境変数、Gradle ユーザーホームの gradle.properties）。
     $keyPattern = "^\s*RELEASE_(STORE_FILE|STORE_PASSWORD|KEY_ALIAS|KEY_PASSWORD)\s*="
     $gradleUserHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE ".gradle" }
     $userProperties = Join-Path $gradleUserHome "gradle.properties"
     $hasGradleProperty =
         @($signingNames | Where-Object { Test-Path -LiteralPath "Env:ORG_GRADLE_PROJECT_$_" }).Count -gt 0 -or
         ((Test-Path -LiteralPath $userProperties) -and (Select-String -LiteralPath $userProperties -Pattern $keyPattern -Quiet))
-    $localProperties = Join-Path $repoRoot "local.properties"
-    $hasLocal = (Test-Path -LiteralPath $localProperties) -and
-        (Select-String -LiteralPath $localProperties -Pattern $keyPattern -Quiet)
     if ($hasGradleProperty) {
         Write-Host "Gradle プロパティ（環境変数 ORG_GRADLE_PROJECT_RELEASE_* か Gradle ユーザーホームの gradle.properties）の署名情報を使います。"
     }
-    if ($hasLocal) {
-        Write-Warning "local.properties に署名情報があります。scripts/register-signing-secrets.ps1 で移行してください。"
-    }
-    $hasSigningSource = $hasGradleProperty -or $hasLocal
+    $hasSigningSource = $hasGradleProperty
     if (-not $hasSigningSource) {
         Write-Warning "署名情報が見つかりません（暗号化ファイル: $SecretsFile）。成果物は署名なしになります。"
     }
@@ -197,6 +191,6 @@ Write-Host "  Play 版の AAB: mobile/build/outputs/bundle/playRelease/mobile-pl
 Write-Host "    → Play Console へアップロードする"
 Write-Host ""
 if (-not $hasSigningSource) {
-    Write-Host "署名情報（暗号化ファイル・Gradle プロパティ・local.properties）が見つからなかったため、上の成果物は署名なしのままです（APK は mobile-github-release-unsigned.apk）。"
+    Write-Host "署名情報（暗号化ファイル・Gradle プロパティ）が見つからなかったため、上の成果物は署名なしのままです（APK は mobile-github-release-unsigned.apk）。"
 }
 Write-Host "署名情報の登録手順は README.md「リリースビルド」を参照してください。"

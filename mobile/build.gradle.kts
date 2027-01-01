@@ -1,6 +1,3 @@
-import java.io.FileInputStream
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,22 +5,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// release 版の署名情報は Gradle プロパティを優先して読む（scripts/release-build.ps1 が、リポジトリ外の暗号化ファイルの値を
-// Gradle の実行中だけ環境変数 ORG_GRADLE_PROJECT_RELEASE_* で渡す。BL-112）。移行が終わるまでは local.properties
-// （.gitignore の対象）の値も読む。鍵と値はユーザーが作成・保管する（BL-075）。
+// release 版の署名情報は Gradle プロパティから読む（scripts/release-build.ps1 が、リポジトリ外の暗号化ファイルの値を
+// Gradle の実行中だけ環境変数 ORG_GRADLE_PROJECT_RELEASE_* で渡す）。local.properties の RELEASE_* は読まない。
+// 鍵と値はユーザーが作成・保管する（BL-075）。
 // sesami-wear と同じキー名（RELEASE_STORE_FILE・RELEASE_STORE_PASSWORD・RELEASE_KEY_ALIAS・RELEASE_KEY_PASSWORD）。
 // 未設定でも assembleDebug などの通常のビルドと品質ゲートには影響しない（release 版は署名なしのまま）。
-// RELEASE_STORE_FILE の相対パスはリポジトリの直下（local.properties と同じフォルダ）を基準に解決する。
-val releaseKeystoreProperties =
-    Properties().apply {
-        val propertiesFile = rootProject.file("local.properties")
-        if (propertiesFile.exists()) {
-            FileInputStream(propertiesFile).use { load(it) }
-        }
-    }
-
-fun releaseSigningValue(name: String): String? =
-    (findProperty(name) as String?)?.takeIf { it.isNotBlank() } ?: releaseKeystoreProperties.getProperty(name)
+// RELEASE_STORE_FILE の相対パスはリポジトリの直下を基準に解決する。
+fun releaseSigningValue(name: String): String? = (findProperty(name) as String?)?.takeIf { it.isNotBlank() }
 
 val releaseSigningKeys =
     listOf("RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD")
@@ -36,7 +24,7 @@ if (missingReleaseSigningKeys.size in 1 until releaseSigningKeys.size) {
     val message =
         "release 署名の設定が不足しています。足りないキー: " +
             missingReleaseSigningKeys.joinToString("、") +
-            "（読み込み元は Gradle プロパティ（scripts/release-build.ps1 が暗号化ファイルから渡す）と local.properties。" +
+            "（読み込み元は Gradle プロパティ（scripts/release-build.ps1 が暗号化ファイルから渡す）。" +
             "4つのキーをすべてそろえるか、すべて無くしてください。README.md「リリースビルド」）"
     tasks.matching { it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild") }.configureEach {
         doFirst { throw GradleException(message) }

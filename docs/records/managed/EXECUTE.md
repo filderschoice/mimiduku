@@ -5,6 +5,29 @@
 
 <!-- COPILOT_RECORDS:BEGIN -->
 ```yaml
+- date: 2027-01-01 12:00
+  summary: release のビルドが local.properties の署名情報を読まないようにした
+  details:
+    変更内容: >-
+      mobile/build.gradle.kts は署名情報を Gradle プロパティだけから読み、release-build.ps1 の署名有無の判定から local.properties を外した。
+      register-signing-secrets.ps1 の local.properties からの取り込み（登録時のみ）は残した。README などを合わせて直した。
+    変更ファイル:
+      - mobile/build.gradle.kts
+      - scripts/release-build.ps1
+      - README.md
+      - docs/records/managed/DESIGN.md
+      - docs/records/managed/EXECUTE.md
+      - CHANGELOG.md
+    検証コマンド: >-
+      追跡ファイルの複製とダミーの鍵で release-build.ps1（PowerShell 5.1）と gradlew を実行し、apksigner と keytool で証明書を照合。
+      ktlintCheck、detekt、lintGithubDebug lintPlayDebug、assembleDebug、testGithubDebugUnitTest testPlayDebugUnitTest、
+      markdownlint-cli2、validate-records.py、scan-secrets.py --include-unstaged
+    検証結果: >-
+      成功 - 暗号化ファイルからは APK と AAB がダミーの鍵で署名され、local.properties にだけ値がある場合は署名なし、
+      Gradle プロパティが一部だけの場合は失敗した。品質ゲートの結果はこの項目の追記後に確認した
+    関連ID:
+      - BL-112
+
 - date: 2026-12-30 11:53
   summary: release の署名情報をリポジトリ外の暗号化ファイルへ移せるようにした（BL-112 の準備）
   details:
